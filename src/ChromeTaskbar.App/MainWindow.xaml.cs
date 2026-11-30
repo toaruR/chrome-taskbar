@@ -123,9 +123,11 @@ public partial class MainWindow : Window
     {
         if (_broker.IsRecovering || _iconReadInFlight || _hover.State != HoverState.Idle) return;
         if (_iconRefresh.Next(_vm.Buttons.Select(b => b.Key).ToList(), now) is not { } key) return;
+        // The first read of a window also captures favicons; later periodic reads only refresh titles.
+        var kind = _iconRefresh.WasAttempted(key) ? TabReadKind.Background : TabReadKind.FirstRead;
         _iconRefresh.MarkAttempted(key, now);
         _iconReadInFlight = true;
-        _ = ReadIconAsync(key, TabReadKind.Background);
+        _ = ReadIconAsync(key, kind);
     }
 
     private async Task ReadIconAsync(WindowKey key, TabReadKind kind)

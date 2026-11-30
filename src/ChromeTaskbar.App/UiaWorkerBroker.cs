@@ -10,7 +10,8 @@ namespace ChromeTaskbar.App;
 
 public sealed record BrokerResult(ResultStatus Status, TabSnapshot? Snapshot = null);
 
-public enum TabReadKind { PopupOpen, Background, HoverPrefetch, PopupRefresh, WindowActivated, Retry }
+/// <summary><see cref="FirstRead"/> is the background read of a window the bar has not read yet.</summary>
+public enum TabReadKind { PopupOpen, Background, HoverPrefetch, PopupRefresh, WindowActivated, Retry, FirstRead }
 
 /// <summary>Sends one request to the worker and returns the reply (default: named pipe).</summary>
 public delegate Task<Protocol.Message> WorkerCall(Protocol.Message request, CancellationToken cancellationToken);
@@ -281,7 +282,7 @@ public sealed class UiaWorkerBroker : IDisposable
         var sentEpoch = Interlocked.Read(ref epoch);
         var id = (ulong)Interlocked.Increment(ref nextRequestId);
         // A recovery probe exercises the tab read without asking Chrome to render.
-        var captureIcons = !recovering && kind is (TabReadKind.PopupOpen or TabReadKind.WindowActivated);
+        var captureIcons = !recovering && kind is (TabReadKind.PopupOpen or TabReadKind.WindowActivated or TabReadKind.FirstRead);
         var request = Build("ReadTabs", sentEpoch, id, key, deadline, new { captureIcons });
         var (outcome, reply) = await CallAsync(request, key, deadline, kind).ConfigureAwait(false);
         if (outcome is not null) return Record(outcome);

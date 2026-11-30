@@ -167,7 +167,7 @@ public class UiaWorkerBrokerTests
             rig.NowMs = i * 1000;
             var result = await rig.Broker.ReadTabsAsync(K(1), 0, deadline: deadline);
             Assert.Equal(i is 0 or 1 or 6 ? ResultStatus.Timeout : ResultStatus.Unavailable, result.Status);
-            foreach (var kind in new[] { TabReadKind.Background, TabReadKind.HoverPrefetch, TabReadKind.PopupRefresh, TabReadKind.WindowActivated })
+            foreach (var kind in new[] { TabReadKind.Background, TabReadKind.HoverPrefetch, TabReadKind.PopupRefresh, TabReadKind.WindowActivated, TabReadKind.FirstRead })
                 Assert.Equal(ResultStatus.Unavailable, (await rig.Broker.ReadTabsAsync(K(2), 0, kind: kind)).Status);
         }
         Assert.Equal(2, rig.Restarts);
@@ -247,6 +247,7 @@ public class UiaWorkerBrokerTests
     [InlineData(TabReadKind.Retry, false)]
     [InlineData(TabReadKind.PopupOpen, true)]
     [InlineData(TabReadKind.WindowActivated, true)]
+    [InlineData(TabReadKind.FirstRead, true)]
     public async Task Only_foreground_read_triggers_request_favicon_capture(TabReadKind kind, bool captureIcons)
     {
         using var rig = new Rig();

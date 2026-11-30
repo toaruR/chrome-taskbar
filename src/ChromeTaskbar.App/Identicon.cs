@@ -113,5 +113,7 @@ public sealed class IconRefreshScheduler
         return best;
     }
 
+    public bool WasAttempted(WindowKey key) => _attempted.ContainsKey(key);
+
     public void MarkAttempted(WindowKey key, long now) => _attempted[key] = now;
 }

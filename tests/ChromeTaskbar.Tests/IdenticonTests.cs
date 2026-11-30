@@ -61,7 +61,9 @@ public sealed class IdenticonTests
         var s = new IconRefreshScheduler();
         var live = new[] { K1, K2 };
         Assert.Equal(K1, s.Next(live, 0));
+        Assert.False(s.WasAttempted(K1));
         s.MarkAttempted(K1, 0);
+        Assert.True(s.WasAttempted(K1));
         Assert.Equal(K2, s.Next(live, 0));
         s.MarkAttempted(K2, 100);
         Assert.Null(s.Next(live, IconRefreshScheduler.IntervalMs - 1));
