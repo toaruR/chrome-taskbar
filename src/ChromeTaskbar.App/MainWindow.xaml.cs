@@ -125,8 +125,9 @@ public partial class MainWindow : Window
         if (_broker.IsRecovering || _iconReadInFlight || _hover.State != HoverState.Idle) return;
         if (_iconRefresh.Next(_vm.Buttons.Select(b => b.Key).ToList(), now) is not { } key) return;
         // The first read of a window also captures favicons; later periodic reads only refresh titles unless the
-        // leftmost tab still has no favicon (e.g. its title changed, or the window was minimized before).
-        bool missing = _vm.Buttons.FirstOrDefault(b => b.Key == key) is { Favicon: null };
+        // leftmost tab has no favicon captured from this window (none yet, or only the title-cache fallback, which may
+        // not be the real favicon; e.g. its title changed, or the window was minimized before).
+        bool missing = _vm.Buttons.FirstOrDefault(b => b.Key == key) is { IsFaviconCaptured: false };
         var kind = _iconRefresh.WasAttempted(key) && !missing ? TabReadKind.Background : TabReadKind.FirstRead;
         _iconRefresh.MarkAttempted(key, now);
         _iconReadInFlight = true;
@@ -179,7 +180,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task RecaptureMissingIconAsync(WindowKey key)
     {
-        if (_vm.Buttons.FirstOrDefault(b => b.Key == key) is not { Favicon: null }) return;
+        if (_vm.Buttons.FirstOrDefault(b => b.Key == key) is not { IsFaviconCaptured: false }) return;
         await Task.Delay(RecaptureDelayMs);
         if (_popup is not null || _iconReadInFlight || _broker.IsRecovering || !_vm.Buttons.Any(b => b.Key == key)) return;
         _iconRefresh.MarkAttempted(key, MonotonicClock.NowMs);

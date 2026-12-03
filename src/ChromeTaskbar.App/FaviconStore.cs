@@ -51,6 +51,9 @@ public sealed class FaviconStore
         _byWindow.GetValueOrDefault(key)?.GetValueOrDefault(title)
         ?? (_recent.TryGetValue(title, out var node) ? _images.GetValue(node.Value.Icon, ToImage) : null);
 
+    /// <summary>True when <paramref name="title"/> has an icon captured from this window (not only the title fallback).</summary>
+    public bool IsCaptured(WindowKey key, string title) => _byWindow.GetValueOrDefault(key)?.ContainsKey(title) == true;
+
     public void Remove(WindowKey key) => _byWindow.Remove(key);
     public void Clear() { _byWindow.Clear(); _recent.Clear(); _lru.Clear(); }
 

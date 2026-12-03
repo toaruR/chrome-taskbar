@@ -100,6 +100,32 @@ public sealed class FaviconTests
     }
 
     [Fact]
+    public void Taskbar_TitleCacheFallback_IsNotCaptured_AndAFreshCaptureReplacesIt()
+    {
+        using var hover = new HoverController();
+        var bar = new TaskbarViewModel(hover, () => 0, _ => { });
+        var k2 = new WindowKey(2, 20, 200, 1);
+        var e2 = new ChromeWindowEntry(k2, "w", "w", false, false, 1);
+        var stale = new TabIcon(1, 1, new byte[] { 9, 9, 9, 255 });
+        var real = new TabIcon(1, 1, new byte[] { 1, 2, 3, 255 });
+        bar.Favicons.Update(Snap(("left", stale))); // cached from window K1 (e.g. a spinner, not the favicon)
+
+        TabSnapshot Snap2(TabIcon? icon) => new(new WorkerEpoch(1), k2, new SnapshotId(Guid.NewGuid()), DateTimeOffset.UnixEpoch,
+            TabAvailability.Available, new[] { new TabEntry(new TabToken("t"), "left", 0, false, true, icon) });
+        bar.Update(new[] { e2 }, _ => new CachedTabs(Snap2(null), true));
+        Assert.NotNull(bar.Buttons[0].Favicon);
+        Assert.False(bar.Buttons[0].IsFaviconCaptured); // keep trying to capture
+
+        bar.Update(new[] { e2 }, _ => new CachedTabs(Snap2(real), true));
+        Assert.True(bar.Buttons[0].IsFaviconCaptured);
+        bar.Favicons.Remove(k2);
+        bar.Favicons.Remove(K1);
+        var px = new byte[4];
+        ((System.Windows.Media.Imaging.BitmapSource)bar.Favicons.Get(k2, "left")!).CopyPixels(px, 4, 0);
+        Assert.Equal(1, px[0]); // title cache now holds the real favicon
+    }
+
+    [Fact]
     public void Store_PersistsTitleFallback_AndBoundsIt()
     {
         var path = Path.Combine(Path.GetTempPath(), $"favicons-{Guid.NewGuid():N}.json");

@@ -90,9 +90,11 @@ public sealed class RestartBackoff
 
 public sealed class WindowButtonViewModel
 {
-    public WindowButtonViewModel(ChromeWindowEntry entry, string? tabCountText, string? iconTitle = null, System.Windows.Media.ImageSource? favicon = null)
+    public WindowButtonViewModel(ChromeWindowEntry entry, string? tabCountText, string? iconTitle = null, System.Windows.Media.ImageSource? favicon = null,
+        bool isFaviconCaptured = false)
     {
         Entry = entry; TabCountText = tabCountText; IconTitle = iconTitle; Favicon = favicon;
+        IsFaviconCaptured = favicon is not null && isFaviconCaptured;
     }
     public ChromeWindowEntry Entry { get; }
     public WindowKey Key => Entry.Key;
@@ -103,8 +105,16 @@ public sealed class WindowButtonViewModel
     public string? TabCountText { get; }
     /// <summary>Title of the window's leftmost tab (top of the popup list); null until tabs were read once.</summary>
     public string? IconTitle { get; }
-    /// <summary>Leftmost tab's favicon captured from the window; null when it could not be captured for that tab.</summary>
+    /// <summary>
+    /// Leftmost tab's favicon: captured from this window, else the last capture of that title (title cache); null when
+    /// neither exists.
+    /// </summary>
     public System.Windows.Media.ImageSource? Favicon { get; }
+    /// <summary>
+    /// <see cref="Favicon"/> was captured from this window. False for a title-cache fallback, which may be stale or not a
+    /// favicon at all, so the bar keeps trying to capture the real one.
+    /// </summary>
+    public bool IsFaviconCaptured { get; }
     public System.Windows.Media.ImageSource? Icon => Favicon ?? (IconTitle is null ? null : Identicon.Image(IconTitle));
 }
 
@@ -155,7 +165,8 @@ public sealed class TaskbarViewModel : IDisposable
                 if (LeftmostTabTitle(c.Snapshot) is { } leftmost) _iconTitles[e.Key] = leftmost;
             }
             var title = _iconTitles.GetValueOrDefault(e.Key);
-            var vm = new WindowButtonViewModel(e, count, title, title is null ? null : Favicons.Get(e.Key, title));
+            var vm = new WindowButtonViewModel(e, count, title, title is null ? null : Favicons.Get(e.Key, title),
+                title is not null && Favicons.IsCaptured(e.Key, title));
             int existing = Buttons.ToList().FindIndex(b => b.Key == e.Key);
             if (existing < 0) Buttons.Insert(Math.Min(i, Buttons.Count), vm);
             else

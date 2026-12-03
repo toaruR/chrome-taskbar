@@ -351,7 +351,7 @@ Out of Scope: implementation, packaging, deployment, persistence/storage locatio
 
 - 各ボタン左端に、そのウィンドウの**最も左のタブ**（`DisplayOrder` 最小 = ポップアップ一覧の先頭）のタイトルから生成した 5x5 左右対称アイコンを出す（`Identicon`、vscode-selector の NameDecor 移植。FNV-1a + SplitMix64 でプロセス間決定的）。
 - タブ情報は `TabSnapshotCache`（8 件・5 秒 TTL）にしか無いため、`TaskbarViewModel` が最後に分かった先頭タブ名をウィンドウ単位で保持し、キャッシュ切れでもアイコンを維持する。ウィンドウ消滅で破棄。
-- ホバーしていないウィンドウのタブは `IconRefreshScheduler` が裏で読む: ポップアップ無し・ホバー Idle・同時 1 件のときだけ、未試行ウィンドウ優先 → 各ウィンドウ 10 秒間隔。broker の pending read は 1 件で後勝ちのため、ホバー時の prefetch を妨げないよう Idle 時に限定している。定期読み取りは、最左タブのファビコンが無い（タイトルが変わった・以前は最小化中だった等）ときだけ `FirstRead` として撮影も行う。
+- ホバーしていないウィンドウのタブは `IconRefreshScheduler` が裏で読む: ポップアップ無し・ホバー Idle・同時 1 件のときだけ、未試行ウィンドウ優先 → 各ウィンドウ 10 秒間隔。broker の pending read は 1 件で後勝ちのため、ホバー時の prefetch を妨げないよう Idle 時に限定している。定期読み取りは、最左タブにこのウィンドウで撮ったファビコンが無い（タイトルが変わった・以前は最小化中だった・タイトル単位キャッシュの代替表示だけ、等）ときだけ `FirstRead` として撮影も行う。代替表示はファビコン以外（読み込み中の表示等）を撮っていた可能性があるため、撮れた時点で置き換える（`WindowButtonViewModel.IsFaviconCaptured`）。
 - 撮影したファビコンは `FaviconStore` が保持する。まずウィンドウ×タイトル単位（閉じたタブは落とす）、次にタイトル単位の直近 `MaxRecent`（256）件 LRU を代替に使う。後者は `%LOCALAPPDATA%\ChromeTaskbar\favicons.json` に保存し（変化時・終了時）、ウィンドウを閉じても・Chrome / アプリを再起動しても同じタイトルならアイコンが出る。
 
 ## ウィンドウ位置・サイズの保存（後付け）
