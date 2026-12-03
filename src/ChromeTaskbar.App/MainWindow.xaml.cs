@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         _broker = new UiaWorkerBroker(workerPath);
         _activator = new WindowActivator(_enumerator, new Win32WindowOps());
         _vm = new TaskbarViewModel(_hover, () => MonotonicClock.NowMs, Toggle);
+        _vm.Favicons.Load(FaviconStore.DefaultPath);
         DataContext = _vm;
         _winEventProc = OnWinEvent;
         _mouseProc = OnMouseHook;
@@ -123,8 +124,10 @@ public partial class MainWindow : Window
     {
         if (_broker.IsRecovering || _iconReadInFlight || _hover.State != HoverState.Idle) return;
         if (_iconRefresh.Next(_vm.Buttons.Select(b => b.Key).ToList(), now) is not { } key) return;
-        // The first read of a window also captures favicons; later periodic reads only refresh titles.
-        var kind = _iconRefresh.WasAttempted(key) ? TabReadKind.Background : TabReadKind.FirstRead;
+        // The first read of a window also captures favicons; later periodic reads only refresh titles unless the
+        // leftmost tab still has no favicon (e.g. its title changed, or the window was minimized before).
+        bool missing = _vm.Buttons.FirstOrDefault(b => b.Key == key) is { Favicon: null };
+        var kind = _iconRefresh.WasAttempted(key) && !missing ? TabReadKind.Background : TabReadKind.FirstRead;
         _iconRefresh.MarkAttempted(key, now);
         _iconReadInFlight = true;
         _ = ReadIconAsync(key, kind);
@@ -146,6 +149,7 @@ public partial class MainWindow : Window
         var order = _registry.SavedOrder;
         if (!order.SequenceEqual(_savedOrder)) WindowOrderStore.Save(WindowOrderStore.DefaultPath, _savedOrder = order);
         _vm.Update(entries, _broker.Cache.Get);
+        if (_vm.Favicons.IsDirty) _vm.Favicons.Save(FaviconStore.DefaultPath);
     }
 
     /// <summary>
@@ -460,6 +464,7 @@ public partial class MainWindow : Window
         _hover.Raised -= OnHover;
         ClosePopup();
         _hover.Dispose();
+        if (_vm.Favicons.IsDirty) _vm.Favicons.Save(FaviconStore.DefaultPath);
         _vm.Dispose();
         _broker.Dispose();
     }

@@ -84,7 +84,7 @@ public sealed class FaviconTests
             tabs.Select((t, i) => new TabEntry(new TabToken("t" + i), t.Title, i, false, true, t.Icon)).ToList());
 
     [Fact]
-    public void Store_KeepsIconsOfOpenTabsWhenCaptureFails_AndDropsClosedTabs()
+    public void Store_KeepsIconsOfOpenTabsWhenCaptureFails_AndFallsBackToLastCaptureByTitle()
     {
         var store = new FaviconStore();
         var icon = new TabIcon(1, 1, new byte[] { 1, 2, 3, 255 });
@@ -92,8 +92,50 @@ public sealed class FaviconTests
         Assert.NotNull(store.Get(K1, "a"));
         store.Update(Snap(("a", null))); // minimized: no capture, tab b closed
         Assert.NotNull(store.Get(K1, "a"));
-        Assert.Null(store.Get(K1, "b"));
         store.Remove(K1);
+        var k2 = new WindowKey(2, 20, 200, 1);
+        Assert.NotNull(store.Get(K1, "a")); // window closed: title fallback
+        Assert.NotNull(store.Get(k2, "b")); // other window / Chrome restart
+        Assert.Null(store.Get(k2, "never"));
+    }
+
+    [Fact]
+    public void Store_PersistsTitleFallback_AndBoundsIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"favicons-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new FaviconStore();
+            Assert.False(store.IsDirty);
+            store.Update(Snap(Enumerable.Range(0, FaviconStore.MaxRecent + 1)
+                .Select(i => ("t" + i, (TabIcon?)new TabIcon(1, 1, new byte[] { (byte)i, 2, 3, 255 }))).ToArray()));
+            Assert.True(store.IsDirty);
+            store.Save(path);
+            Assert.False(store.IsDirty);
+
+            var loaded = new FaviconStore();
+            loaded.Load(path);
+            Assert.False(loaded.IsDirty);
+            var k2 = new WindowKey(2, 20, 200, 1);
+            Assert.Null(loaded.Get(k2, "t0")); // oldest evicted
+            Assert.NotNull(loaded.Get(k2, "t1"));
+            Assert.NotNull(loaded.Get(k2, "t" + FaviconStore.MaxRecent));
+
+            loaded.Update(Snap(("t1", new TabIcon(1, 1, new byte[] { 1, 2, 3, 255 })))); // same pixels
+            Assert.False(loaded.IsDirty);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Store_Load_IgnoresMissingOrCorruptFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"favicons-{Guid.NewGuid():N}.json");
+        var store = new FaviconStore();
+        store.Load(path);
+        File.WriteAllText(path, "{not json");
+        try { store.Load(path); }
+        finally { File.Delete(path); }
         Assert.Null(store.Get(K1, "a"));
     }
 
