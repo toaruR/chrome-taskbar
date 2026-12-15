@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
     <!-- アプリの版。App / UiaWorker / Contracts で共通 -->
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
   </PropertyGroup>
 </Project>

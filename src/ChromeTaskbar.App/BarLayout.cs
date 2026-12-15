@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ChromeTaskbar.App;
 
-/// <summary>Fixed-cell button layout and grow-to-fit sizing (mirrors vscode-selector LayoutMath).</summary>
+/// <summary>Fixed-cell button layout and automatic sizing.</summary>
 public static class BarLayout
 {
     public const double ButtonWidth = 180;
@@ -39,11 +39,11 @@ public static class BarLayout
     }
 
     /// <summary>
-    /// List size that holds all <paramref name="count"/> buttons: keeps the rows (landscape) or columns (portrait)
-    /// of the short side and grows only the long side. Returns <paramref name="list"/> when everything already fits.
+    /// Trim unused cells when the count drops. On startup or addition, keep the current size unless buttons overflow.
     /// </summary>
-    public static Size FitListSize(Size list, int count)
+    public static Size FitListSize(Size list, int count, int previousCount = 0)
     {
+        if (count < previousCount) return SnapListSize(list, count);
         if (count <= 0) return list;
         if (list.Width >= list.Height)
         {
@@ -60,7 +60,7 @@ public static class BarLayout
     }
 
     /// <summary>
-    /// Exact list size for <paramref name="count"/> buttons after a manual resize: keeps the user's rows (landscape)
+    /// Exact list size for <paramref name="count"/> buttons: keeps the user's rows (landscape)
     /// or columns (portrait), then trims both sides to whole cells so no empty space remains.
     /// </summary>
     public static Size SnapListSize(Size list, int count)

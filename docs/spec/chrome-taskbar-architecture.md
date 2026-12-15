@@ -356,5 +356,6 @@ Out of Scope: implementation, packaging, deployment, persistence/storage locatio
 
 ## ウィンドウ位置・サイズの保存（後付け）
 
+- Chrome のウィンドウ一覧を更新し、前回のサイズ調整時よりボタンが減っていたら、手動リサイズ後と同じ計算で余った行・列を詰める。最後のウィンドウを閉じてもボタン 1 個分の領域は残す。最小化中の変化は復元時に反映する。起動時やボタンが増えたときは、収まらない場合だけバーを広げる。
 - `%APPDATA%\ChromeTaskbar\window.json` に DIP で保存（`WindowPlacementStore`、vscode-selector 移植）。保存契機: 終了時・ドラッグ移動/リサイズ完了時（リサイズ後の自動補正の後）・サインアウト/シャットダウン時。最小化中は `RestoreBounds`。
 - 起動時、仮想スクリーンとの重なりが「40 DIP とウィンドウ自身の大きさの小さい方」以上なら復元。vscode-selector の固定 40×40 だと 1 行バー（高さ 34）が常に不可視判定になるため上限をウィンドウサイズで抑えている。

@@ -68,11 +68,7 @@ public partial class MainWindow : Window
         Root.SizeChanged += (_, e) => PlaceGripBar(e.NewSize);
         // Stretch cells to the list width so no gap remains on the right.
         ListScroll.SizeChanged += (_, e) => ButtonsList.Tag = BarLayout.FillCellWidth(e.NewSize.Width);
-        _vm.Buttons.CollectionChanged += (_, e) =>
-        {
-            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add) ScheduleGrowToFit();
-        };
-        StateChanged += (_, _) => ScheduleGrowToFit();
+        StateChanged += (_, _) => ScheduleFit();
         Loaded += (_, _) => Start();
         Closed += (_, _) => Shutdown();
     }
@@ -149,7 +145,10 @@ public partial class MainWindow : Window
         _registry.ApplyInvalidations(_broker.Cache);
         var order = _registry.SavedOrder;
         if (!order.SequenceEqual(_savedOrder)) WindowOrderStore.Save(WindowOrderStore.DefaultPath, _savedOrder = order);
+        // Compare the whole refresh: replacing a window can remove and add a button in the same update.
+        int before = _vm.Buttons.Count;
         _vm.Update(entries, _broker.Cache.Get);
+        if (_vm.Buttons.Count != before) ScheduleFit();
         if (_vm.Favicons.IsDirty) _vm.Favicons.Save(FaviconStore.DefaultPath);
     }
 
@@ -235,24 +234,24 @@ public partial class MainWindow : Window
         return 0;
     }
 
-    private void ScheduleGrowToFit() => ScheduleFit(snap: false);
+    private int _lastFittedCount;
 
-    /// <summary>Run after layout so the final size and newly added buttons are measured. Skipped while minimized
-    /// (StateChanged re-runs it on restore).</summary>
-    private void ScheduleFit(bool snap)
+    /// <summary>Keep the last fitted count while minimized or resizing so the next fit sees the net change.</summary>
+    private void ScheduleFit(bool snap = false)
         => Dispatcher.BeginInvoke(() =>
         {
-            if (WindowState == WindowState.Normal && IsVisible) FitButtons(snap);
+            if (!_resizing && WindowState == WindowState.Normal && IsVisible) FitButtons(snap);
         }, DispatcherPriority.Loaded);
 
     /// <summary>
-    /// snap (after a manual resize): resize to exactly the cells the buttons need, keeping the user's rows/columns.
-    /// Otherwise (buttons added / restored): grow the long side only when buttons overflow. Clamped to the screen edge.
+    /// Snap on manual resize or when buttons disappear. Otherwise grow only on overflow.
     /// </summary>
     private void FitButtons(bool snap)
     {
         var list = new Size(ListScroll.ActualWidth, ListScroll.ActualHeight);
-        var fit = snap ? BarLayout.SnapListSize(list, _vm.Buttons.Count) : BarLayout.FitListSize(list, _vm.Buttons.Count);
+        int count = _vm.Buttons.Count;
+        var fit = snap ? BarLayout.SnapListSize(list, count) : BarLayout.FitListSize(list, count, _lastFittedCount);
+        _lastFittedCount = count;
         if (fit == list) return;
         var size = BarLayout.WindowSizeFor(fit);
         double right = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth;

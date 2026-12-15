@@ -38,8 +38,8 @@
         </Border>
         <!-- Transparent background makes the gaps hit-testable for drag-move. -->
         <Grid Background="Transparent" PreviewMouseLeftButtonDown="OnContentMouseDown" PreviewMouseMove="OnContentMouseMove">
-        <!-- Fixed-size cells wrap; ItemWidth (Tag) is stretched to the list width in code-behind. GrowToFit enlarges the
-             long side after resizes / additions. Scrollbar hidden; wheel scrolling still works. -->
+        <!-- Fixed-size cells wrap; ItemWidth (Tag) is stretched to the list width in code-behind.
+             Scrollbar hidden; wheel scrolling still works. -->
         <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
         <ItemsControl x:Name="ButtonsList" ItemsSource="{Binding Buttons}">
             <ItemsControl.ItemsPanel>

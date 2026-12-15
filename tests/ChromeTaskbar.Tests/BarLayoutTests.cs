@@ -33,6 +33,48 @@ public sealed class BarLayoutTests
     }
 
     [Fact]
+    public void FitListSize_CloseAndReopen_TracksOneRow()
+    {
+        var full = new Size(13 * BarLayout.CellWidth, BarLayout.RowHeight);
+        var smaller = BarLayout.FitListSize(full, 12, previousCount: 13);
+        Assert.Equal(new Size(12 * BarLayout.CellWidth, BarLayout.RowHeight), smaller);
+        Assert.Equal(full, BarLayout.FitListSize(smaller, 13, previousCount: 12));
+    }
+
+    [Fact]
+    public void FitListSize_Remove_OnlyDropsAColumnWhenItIsEmpty()
+    {
+        var list = new Size(3 * BarLayout.CellWidth, 2 * BarLayout.RowHeight);
+        Assert.Equal(list, BarLayout.FitListSize(list, 5, previousCount: 6));
+        Assert.Equal(new Size(2 * BarLayout.CellWidth, 2 * BarLayout.RowHeight),
+            BarLayout.FitListSize(list, 4, previousCount: 5));
+    }
+
+    [Fact]
+    public void FitListSize_Portrait_MultipleClosuresTrimRows()
+    {
+        var list = new Size(BarLayout.CellWidth, 12 * BarLayout.RowHeight);
+        Assert.Equal(new Size(BarLayout.CellWidth, 8 * BarLayout.RowHeight),
+            BarLayout.FitListSize(list, 8, previousCount: 12));
+    }
+
+    [Fact]
+    public void FitListSize_LastWindowClosed_LeavesMinimumBar()
+    {
+        var list = new Size(4 * BarLayout.CellWidth, BarLayout.RowHeight);
+        var empty = BarLayout.FitListSize(list, 0, previousCount: 1);
+        Assert.Equal(new Size(BarLayout.MinWidthWithSideBar, BarLayout.MinHeight), BarLayout.WindowSizeFor(empty));
+    }
+
+    [Fact]
+    public void FitListSize_UnchangedOrIncreasedCount_PreservesSpareSpace()
+    {
+        var list = new Size(4 * BarLayout.CellWidth, BarLayout.RowHeight);
+        Assert.Equal(list, BarLayout.FitListSize(list, 3, previousCount: 3));
+        Assert.Equal(list, BarLayout.FitListSize(list, 3, previousCount: 2));
+    }
+
+    [Fact]
     public void FillCellWidth_SpreadsLeftoverAcrossColumns()
     {
         Assert.Equal(Math.Floor((BarLayout.CellWidth * 2 + 50) / 2), BarLayout.FillCellWidth(BarLayout.CellWidth * 2 + 50));
