@@ -23,8 +23,13 @@ public static class ChromeWindowFilter
     {
         if (!w.IsVisible || w.HasOwner || w.IsToolWindow || w.IsCloaked) return false;
         if (!string.Equals(w.ClassName, ChromeClassName, StringComparison.Ordinal)) return false;
+        if (IsDevTools(w.Title)) return false;
         // Process info unavailable => not adopted (no guessing from class/title).
         if (w.ProcessId <= 0 || w.ProcessStartTimeTicks <= 0 || string.IsNullOrEmpty(w.ExecutableName)) return false;
         return string.Equals(w.ExecutableName, ChromeExecutable, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>Undocked DevTools is a separate top-level Chrome window titled "DevTools - &lt;url&gt;".</summary>
+    public static bool IsDevTools(string? title) =>
+        title is not null && (title == "DevTools" || title.StartsWith("DevTools - ", StringComparison.Ordinal));
 }

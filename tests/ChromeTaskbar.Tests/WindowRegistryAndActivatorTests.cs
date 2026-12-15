@@ -41,7 +41,13 @@ public class ChromeWindowFilterTests
         Assert.False(ChromeWindowFilter.IsChromeMainWindow(W(1) with { ExecutableName = null }));
         Assert.False(ChromeWindowFilter.IsChromeMainWindow(W(1) with { ClassName = "Other" }));
         Assert.False(ChromeWindowFilter.IsChromeMainWindow(W(1) with { ProcessStartTimeTicks = 0 }));
+        Assert.False(ChromeWindowFilter.IsChromeMainWindow(W(1, "DevTools - example.com/")));
+        Assert.False(ChromeWindowFilter.IsChromeMainWindow(W(1, "DevTools")));
     }
+
+    [Fact]
+    public void Accepts_page_titled_with_devtools_word() =>
+        Assert.True(ChromeWindowFilter.IsChromeMainWindow(W(1, "Chrome DevTools 入門 - Google Chrome")));
 }
 
 public class WindowRegistryTests
